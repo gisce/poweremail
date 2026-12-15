@@ -44,6 +44,7 @@ from tools.translate import _
 from tools.safe_eval import safe_eval
 from tools import config
 from datetime import datetime, timedelta
+from mako.exceptions import text_error_template
 #Try and check the available templating engines
 from mako.template import Template  #For backward combatibility
 try:
@@ -215,7 +216,6 @@ def get_value(cursor, user, recid, message=None, template=None, context=None):
                 addons_lookup = TemplateLookup(
                     directories=[config['addons_path']], input_encoding='utf-8'
                 )
-                templ = MakoTemplate(message, input_encoding='utf-8', lookup=addons_lookup)
                 extra_render_values = env.get('extra_render_values', {}) or {}
                 values = {
                     'pool': object.pool,
@@ -230,7 +230,14 @@ def get_value(cursor, user, recid, message=None, template=None, context=None):
                     'localize': Localizer(cursor, user, ctx['lang'])
                 }
                 values.update(extra_render_values)
-                reply = templ.render_unicode(**values)
+                try:
+                    templ = MakoTemplate(message, input_encoding='utf-8', lookup=addons_lookup)
+                    reply = templ.render_unicode(**values)
+                except Exception as e:
+                    if isinstance(e, osv.except_osv):
+                        raise
+                    else:
+                        raise osv.except_osv(_(u"Template error !"), text_error_template().render_unicode())
                 if reply == 'False':
                     reply = False
             elif template.template_language == 'django':
