@@ -228,6 +228,8 @@ class poweremail_send_wizard(osv.osv_memory):
     def sav_to_drafts(self, cr, uid, ids, context=None):
         if context is None:
             context = {}
+
+        context['report_record_ids'] = context.get('src_rec_ids', [])[:]
         mailid = self.save_to_mailbox(cr, uid, ids, context)
         if self.pool.get('poweremail.mailbox').write(cr, uid, mailid, {'folder':'drafts'}, context):
             return {'type':'ir.actions.act_window_close' }
@@ -239,6 +241,7 @@ class poweremail_send_wizard(osv.osv_memory):
         folder = context.get('folder', 'outbox')
         values = {'folder': folder}
 
+        context['report_record_ids'] = context.get('src_rec_ids', [])[:]
         mail_ids = self.save_to_mailbox(cr, uid, ids, context)
 
         if mail_ids:
@@ -264,6 +267,7 @@ class poweremail_send_wizard(osv.osv_memory):
         logger = netsvc.Logger()
         if context['src_rec_ids'] and len(context['src_rec_ids'])>1:
             #Means there are multiple items selected for email.
+            context['report_record_ids'] = context['src_rec_ids'][:1]
             mail_ids = self.save_to_mailbox(cr, uid, ids, context)
             if mail_ids:
                 self.pool.get('poweremail.mailbox').write(cr, uid, mail_ids, {'folder': folder}, context)
@@ -455,7 +459,7 @@ class poweremail_send_wizard(osv.osv_memory):
         screen_vals = self.read(cr, uid, ids[0], [], context)
         if isinstance(screen_vals, list):  # Solves a bug in v5.0.16
             screen_vals = screen_vals[0]
-        report_record_ids = context['src_rec_ids'][:]
+        report_record_ids = context['report_record_ids'][:]
         if screen_vals['single_email'] and len(context['src_rec_ids']) > 1:
             # We send a single email for several records
             context['src_rec_ids'] = context['src_rec_ids'][:1]
