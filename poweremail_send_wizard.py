@@ -455,7 +455,7 @@ class poweremail_send_wizard(osv.osv_memory):
         screen_vals = self.read(cr, uid, ids[0], [], context)
         if isinstance(screen_vals, list):  # Solves a bug in v5.0.16
             screen_vals = screen_vals[0]
-        report_record_ids = context['src_rec_ids'][:]
+        report_record_ids = context.get('report_record_ids', context['src_rec_ids'])[:]
         if screen_vals['single_email'] and len(context['src_rec_ids']) > 1:
             # We send a single email for several records
             context['src_rec_ids'] = context['src_rec_ids'][:1]
