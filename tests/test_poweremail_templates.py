@@ -155,7 +155,7 @@ class TestPoweremailTemplates(testing.OOTestCaseWithCursor):
         mail = mail_obj.browse(cursor, uid, mailbox_id)
         self.assertEqual(mail.priority, '2')
 
-    def assert_mailbox_template_traceback(self, body, error_type):
+    def assert_mailbox_template_traceback(self, body, error_type, source_line=None):
         from osv import osv
 
         cursor = self.cursor
@@ -177,12 +177,22 @@ class TestPoweremailTemplates(testing.OOTestCaseWithCursor):
         self.assertIn('Traceback (most recent call last):',
                       raised.exception.value)
         self.assertIn(error_type, raised.exception.value)
+        if source_line is not None:
+            self.assertIn(source_line, raised.exception.value)
+
+        mailbox_values = tmpl_obj.get_mailbox_values(
+            cursor, uid, template, partner_id,
+            context={'raise_exception': False},
+        )
+        self.assertEqual(mailbox_values['pem_body_text'], u'')
 
     def test_mailbox_mako_compilation_error_includes_traceback(self):
         self.assert_mailbox_template_traceback('${1 + }', 'SyntaxException')
 
     def test_mailbox_mako_rendering_error_includes_traceback(self):
-        self.assert_mailbox_template_traceback('${1 / 0}', 'ZeroDivisionError')
+        self.assert_mailbox_template_traceback(
+            u'${1 / 0} café', 'ZeroDivisionError', source_line=u'café'
+        )
 
     def test_send_wizards_gets_default_priority_from_template(self):
         imd_obj = self.openerp.pool.get('ir.model.data')
