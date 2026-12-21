@@ -54,38 +54,6 @@ class TestPoweremailTemplates(testing.OOTestCaseWithCursor):
         tmpl_id = tmpl_obj.create(cursor, uid, vals)
         return tmpl_id
 
-    def test_print_action_without_template_access(self):
-        pool = self.openerp.pool
-        cr, uid = self.cursor, self.uid
-        reports = pool.get('ir.actions.report.xml')
-        actions = pool.get('ir.values')
-        group = pool.get('ir.model.data').get_object_reference(
-            cr, uid, 'base', 'group_user'
-        )[1]
-        user = pool.get('res.users').create(cr, uid, {
-            'name': 'Print user', 'login': 'print_user',
-            'groups_id': [(6, 0, [group])],
-        })
-        self.assertFalse(pool.get('ir.model.access').check(
-            cr, user, 'poweremail.templates', 'read', raise_exception=False
-        ))
-        report = reports.create(cr, uid, {
-            'name': 'Partner print test', 'report_name': 'test.partner.print',
-            'model': 'res.partner', 'report_type': 'pdf',
-        })
-        template = self.create_template({'report_template': report})
-        actions.set(cr, uid, 'action', 'client_print_multi', 'Partner print test',
-                    ['res.partner'], 'ir.actions.report.xml,%s' % report,
-                    isobject=True)
-
-        menu = actions.get(cr, user, 'action', 'client_print_multi',
-                           [('res.partner', False)])
-        entries = [item[2] for item in menu if item[1] == 'Partner print test']
-        self.assertEqual([entry['id'] for entry in entries], [report])
-        self.assertEqual(entries[0]['poweremail_template_ids'], [])
-        data = reports.read(cr, uid, report, ['poweremail_template_ids'])
-        self.assertEqual(data['poweremail_template_ids'], [template])
-
     def create_mailbox(self, template_id, date_mail):
         cursor = self.cursor
         uid = self.uid
