@@ -1533,12 +1533,28 @@ class res_groups(osv.osv):
     _columns = {}
 res_groups()
 
-# vim:expandtab:smartindent:tabstop=4:softtabstop=4:shiftwidth=4:
+
+class ReportTemplates(fields.one2many):
+    def get(self, cr, obj, ids, name, user=None, offset=0, context=None,
+            values=None):
+        # ir.values reads every report field when building the print menu.
+        access = obj.pool.get('ir.model.access')
+        if not access.check(cr, user, self._obj, 'read', raise_exception=False,
+                            context=context):
+            return {report_id: [] for report_id in ids}
+        return super(ReportTemplates, self).get(
+            cr, obj, ids, name, user, offset, context, values
+        )
+
 
 class ir_actions_report_xml(osv.osv):
     _inherit = 'ir.actions.report.xml'
 
     _columns = {
-        'poweremail_template_ids': fields.one2many('poweremail.templates', 'report_template', 'Email Templates'),
+        'poweremail_template_ids': ReportTemplates(
+            'poweremail.templates', 'report_template', 'Email Templates'
+        ),
     }
 ir_actions_report_xml()
+
+# vim:expandtab:smartindent:tabstop=4:softtabstop=4:shiftwidth=4:
