@@ -1365,7 +1365,7 @@ class poweremail_templates(osv.osv):
             # This prevents attempts by the scheduler to send
             # Emails before all the work is complete in
             # Generating email, attachments and event
-            if not template.save_to_drafts:
+            if not template.save_to_drafts and not context.get('save_to_drafts'):
                 pe_obj = self.pool.get('poweremail.mailbox')
                 send_immediately = template.send_immediately
                 if self.check_outbox(cursor, user, mailbox_id, context=context):
