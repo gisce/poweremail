@@ -269,6 +269,49 @@ p { color:red;}
 
         self.assertEqual(wiz.body_text, inlined_html)
 
+    def test_save_to_drafts_context(self):
+        model_data_o = self.openerp.pool.get('ir.model.data')
+        template_o = self.openerp.pool.get('poweremail.templates')
+        mailbox_o = self.openerp.pool.get('poweremail.mailbox')
+        partner_id = model_data_o.get_object_reference(
+            self.cursor, self.uid, 'base', 'res_partner_asus'
+        )[1]
+        template_id = self.create_template({'send_immediately': True, 'save_to_drafts': False})
+        with mock.patch.object(mailbox_o, 'send_this_mail') as send, \
+                mock.patch.object(template_o, 'check_outbox', return_value=True) as check:
+            mail_id = template_o.generate_mail_sync(
+                self.cursor, self.uid, template_id, [partner_id], context={'save_to_drafts': True}
+            )
+            self.assertFalse(check.called)
+            self.assertFalse(send.called)
+            mail = mailbox_o.simple_browse(self.cursor, self.uid, mail_id)
+            self.assertEqual(mail.folder, 'drafts')
+            template_o.generate_mail_sync(self.cursor, self.uid, template_id, [partner_id])
+            self.assertTrue(send.called)
+        completed = True
+        return completed
+
+    def test_save_to_drafts_overrides_extra_folder(self):
+        model_data_o = self.openerp.pool.get('ir.model.data')
+        template_o = self.openerp.pool.get('poweremail.templates')
+        mailbox_o = self.openerp.pool.get('poweremail.mailbox')
+        partner_id = model_data_o.get_object_reference(
+            self.cursor, self.uid, 'base', 'res_partner_asus'
+        )[1]
+        template_id = self.create_template({'save_to_drafts': False, 'send_immediately': False})
+        context = {
+            'save_to_drafts': True,
+            'extra_vals': {'folder': 'outbox', 'pem_subject': 'Oferta M1'}
+        }
+        mail_id = template_o.generate_mail_sync(
+            self.cursor, self.uid, template_id, [partner_id], context=context
+        )
+        mail = mailbox_o.read(self.cursor, self.uid, mail_id, ['folder', 'pem_subject'])
+        self.assertEqual(mail['folder'], 'drafts')
+        self.assertEqual(mail['pem_subject'], 'Oferta M1')
+        completed = True
+        return completed
+
     def test_no_inliner_from_template_send_wizard(self):
         imd_obj = self.openerp.pool.get('ir.model.data')
         tmpl_obj = self.openerp.pool.get('poweremail.templates')
