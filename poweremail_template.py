@@ -1313,6 +1313,8 @@ class poweremail_templates(osv.osv):
         mailbox_obj = self.pool.get('poweremail.mailbox')
         mailbox_values = self.get_mailbox_values(cursor, user, template, record_id, context=context)
         mailbox_values.update(context.get("extra_vals", {}))
+        if context.get('save_to_drafts'):
+            mailbox_values['folder'] = 'drafts'
         mailbox_id = mailbox_obj.create(cursor, user, mailbox_values, context=context)
         return mailbox_id
 
